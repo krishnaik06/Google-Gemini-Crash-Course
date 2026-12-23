@@ -1,35 +1,99 @@
+
 import sqlite3
+import os
 
-## Connectt to SQlite
-connection=sqlite3.connect("student.db")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.path.join(BASE_DIR, "student.db")
 
-# Create a cursor object to insert record,create table
 
-cursor=connection.cursor()
+def create_database():
 
-## create the table
-table_info="""
-Create table STUDENT(NAME VARCHAR(25),CLASS VARCHAR(25),
-SECTION VARCHAR(25),MARKS INT);
+    connection = sqlite3.connect(DB_PATH)
+    cursor = connection.cursor()
 
-"""
-cursor.execute(table_info)
+    # Enable foreign key support
+    cursor.execute("PRAGMA foreign_keys = ON")
 
-## Insert Some more records
+    # Create STUDENT table
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS STUDENT (
+            STUDENT_ID INTEGER PRIMARY KEY,
+            NAME TEXT NOT NULL,
+            SECTION TEXT,
+            AGE INTEGER
+        )
+    """)
 
-cursor.execute('''Insert Into STUDENT values('Krish','Data Science','A',90)''')
-cursor.execute('''Insert Into STUDENT values('Sudhanshu','Data Science','B',100)''')
-cursor.execute('''Insert Into STUDENT values('Darius','Data Science','A',86)''')
-cursor.execute('''Insert Into STUDENT values('Vikash','DEVOPS','A',50)''')
-cursor.execute('''Insert Into STUDENT values('Dipesh','DEVOPS','A',35)''')
+    # Create COURSE table
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS COURSE (
+            COURSE_ID INTEGER PRIMARY KEY,
+            COURSE_NAME TEXT NOT NULL,
+            TEACHER TEXT
+        )
+    """)
 
-## Disspaly ALl the records
+    # Create ENROLLMENT table
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS ENROLLMENT (
+            ENROLLMENT_ID INTEGER PRIMARY KEY,
+            STUDENT_ID INTEGER,
+            COURSE_ID INTEGER,
+            MARKS INTEGER,
 
-print("The isnerted records are")
-data=cursor.execute('''Select * from STUDENT''')
-for row in data:
-    print(row)
+            FOREIGN KEY (STUDENT_ID)
+                REFERENCES STUDENT(STUDENT_ID),
 
-## Commit your changes int he databse
-connection.commit()
-connection.close()
+            FOREIGN KEY (COURSE_ID)
+                REFERENCES COURSE(COURSE_ID)
+        )
+    """)
+
+    # Insert students
+    cursor.executemany("""
+        INSERT OR IGNORE INTO STUDENT
+        (STUDENT_ID, NAME, SECTION, AGE)
+        VALUES (?, ?, ?, ?)
+    """, [
+        (1, "Nisar", "A", 22),
+        (2, "Krishr", "B", 24),
+        (3, "Ali", "A", 23),
+        (4, "Vikash", "A", 25),
+        (5, "Ahmad", "B", 21)
+    ])
+
+    # Insert courses
+    cursor.executemany("""
+        INSERT OR IGNORE INTO COURSE
+        (COURSE_ID, COURSE_NAME, TEACHER)
+        VALUES (?, ?, ?)
+    """, [
+        (1, "Data Science", "Krish"),
+        (2, "Machine Learning", "Nisar"),
+        (3, "Deep Learning", "Eltaf")
+    ])
+
+    # Insert enrollments
+    cursor.executemany("""
+        INSERT OR IGNORE INTO ENROLLMENT
+        (ENROLLMENT_ID, STUDENT_ID, COURSE_ID, MARKS)
+        VALUES (?, ?, ?, ?)
+    """, [
+        (1, 1, 1, 90),
+        (2, 1, 2, 85),
+        (3, 2, 1, 95),
+        (4, 2, 3, 88),
+        (5, 3, 2, 86),
+        (6, 4, 1, 50),
+        (7, 5, 3, 75)
+    ])
+
+    connection.commit()
+    connection.close()
+
+    print("Database created successfully!")
+    print(f"Database location: {DB_PATH}")
+
+
+if __name__ == "__main__":
+    create_database()
